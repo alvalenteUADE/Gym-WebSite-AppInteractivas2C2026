@@ -1,0 +1,2392 @@
+{
+  "info": {
+    "_postman_id": "f9a1c3e2-7b54-4d18-9c6a-3e5b7d1a2f80",
+    "name": "Gym API — Fitness Gym (AppInteractivas 2C2026)",
+    "description": "Colección completa de la API del trabajo práctico. Cubre los 26 endpoints con datos de prueba listos para ejecutar.\n\nCÓMO USARLA\n\n1. Levantar el proyecto con `npm run dev`.\n2. Ejecutar la carpeta completa con el Collection Runner, o las carpetas en orden de arriba hacia abajo.\n\nLa colección se encadena sola: el login guarda el token y cada alta guarda el id que necesitan los pedidos siguientes. No hace falta copiar nada a mano.\n\nVARIABLES\n\n- baseUrl: dirección de la API. Por defecto http://localhost:4000/api\n- token: lo completa automáticamente el login de administrador\n- tokenCliente: lo completa el login de cliente, para probar el rechazo por rol\n- categoriaId, publicacionId, consultaId, institucionId: los completan las altas\n\nORDEN RECOMENDADO\n\nLas carpetas 1 a 6 crean y luego limpian sus propios datos. La carpeta 7 agrupa los casos de error esperados y no deja nada en la base.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000/api",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenCliente",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "categoriaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "publicacionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "consultaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "institucionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "publicacionSinPrecioId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "consultaSinTelefonoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "categoriaEnUsoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminCorreo",
+      "value": "alejandro.valente@gymfitness.com",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "Admin1234",
+      "type": "string"
+    },
+    {
+      "key": "clienteCorreo",
+      "value": "martina.rios@gmail.com",
+      "type": "string"
+    },
+    {
+      "key": "clientePassword",
+      "value": "Cliente1234",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Verificación inicial",
+      "description": "Comprueba que la API esté levantada antes de ejecutar el resto.",
+      "item": [
+        {
+          "name": "La API responde",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Devuelve el mensaje de la API\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(\"API del Gimnasio\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:4000/",
+              "host": [
+                "http://localhost:4000"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "Ruta raíz del servidor. No consulta la base de datos: si responde 200 pero los endpoints de /api fallan, el problema es la conexión a MongoDB."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "1. Autenticación y usuarios",
+      "description": "Registro, inicio y cierre de sesión, perfil y recuperación de contraseña. Ejecutar «Login administrador» antes que cualquier otra carpeta: es quien carga la variable token.",
+      "item": [
+        {
+          "name": "Login administrador  →  guarda {{token}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () { pm.response.to.have.status(200); });",
+                  "",
+                  "pm.test(\"Devuelve token y rol admin\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.data).to.have.property(\"token\");",
+                  "    pm.expect(body.data.usuario.rol).to.eql(\"admin\");",
+                  "    pm.collectionVariables.set(\"token\", body.data.token);",
+                  "});",
+                  "",
+                  "pm.test(\"No expone la contraseña\", function () {",
+                  "    pm.expect(pm.response.json().data.usuario).to.not.have.property(\"password\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{adminCorreo}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/user/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "login"
+              ]
+            },
+            "description": "Inicia sesión con una cuenta de rol admin. El script de test guarda el token en la variable de colección, de modo que el resto de los pedidos protegidos lo usan solos."
+          },
+          "response": []
+        },
+        {
+          "name": "Login cliente  →  guarda {{tokenCliente}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () { pm.response.to.have.status(200); });",
+                  "",
+                  "pm.test(\"El rol es cliente\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.data.usuario.rol).to.eql(\"cliente\");",
+                  "    pm.collectionVariables.set(\"tokenCliente\", body.data.token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{clienteCorreo}}\",\n  \"password\": \"{{clientePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/user/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "login"
+              ]
+            },
+            "description": "Inicia sesión con una cuenta de rol cliente. Se usa en la carpeta 7 para comprobar que el backend rechaza con 403 a quien no es administrador."
+          },
+          "response": []
+        },
+        {
+          "name": "Registrar cliente (público)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201 o 400 si ya existe\", function () {",
+                  "    pm.expect([201, 400]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    pm.test(\"El rol asignado es cliente\", function () {",
+                  "        pm.expect(pm.response.json().data.usuario.rol).to.eql(\"cliente\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Valentina\",\n  \"apellido\": \"Moreno\",\n  \"correo\": \"valentina.moreno.test@gmail.com\",\n  \"telefono\": \"1144556677\",\n  \"password\": \"Cliente1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/user/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "register"
+              ]
+            },
+            "description": "Alta pública de cliente. El servidor fuerza el rol a «cliente» aunque se envíe otro valor en el cuerpo. La segunda vez que se ejecute devolverá 400 por correo duplicado, lo cual es correcto."
+          },
+          "response": []
+        },
+        {
+          "name": "Registrar administrador (requiere admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201 o 400 si ya existe\", function () {",
+                  "    pm.expect([201, 400]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Soporte\",\n  \"apellido\": \"Técnico\",\n  \"correo\": \"soporte.test@gymfitness.com\",\n  \"telefono\": \"1155667788\",\n  \"password\": \"Admin1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/user/register-admin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "register-admin"
+              ]
+            },
+            "description": "Sólo un administrador autenticado puede crear otro administrador. No existe forma pública de obtener el rol admin."
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener perfil propio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Trae los datos del administrador\", function () {",
+                  "    const d = pm.response.json().data;",
+                  "    pm.expect(d).to.have.property(\"correo\");",
+                  "    pm.expect(d).to.not.have.property(\"password\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/user/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "profile"
+              ]
+            },
+            "description": "Devuelve los datos del usuario dueño del token. No recibe ningún identificador: el usuario se deduce del token."
+          },
+          "response": []
+        },
+        {
+          "name": "Modificar perfil propio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Alejandro\",\n  \"apellido\": \"Valente\",\n  \"telefono\": \"1155551234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/user/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "profile"
+              ]
+            },
+            "description": "Modifica los datos del usuario del token. La lista de campos permitidos no incluye el rol, de modo que no es posible escalar privilegios por esta vía."
+          },
+          "response": []
+        },
+        {
+          "name": "Contar clientes registrados",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Devuelve un total numérico\", function () {",
+                  "    pm.expect(pm.response.json().data.total).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/user/clientes/count",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "clientes",
+                "count"
+              ]
+            },
+            "description": "Devuelve cuántos usuarios tienen rol cliente. Alimenta una de las métricas del dashboard."
+          },
+          "response": []
+        },
+        {
+          "name": "Solicitar recuperación de contraseña",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{adminCorreo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/user/forgot-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "forgot-password"
+              ]
+            },
+            "description": "Genera un token temporal de recuperación. Sin SMTP configurado, el token se imprime en la consola del backend. Responde el mismo mensaje exista o no el correo, para no permitir enumerar usuarios."
+          },
+          "response": []
+        },
+        {
+          "name": "Restablecer contraseña",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200 con un token válido, o 400 con el placeholder\", function () {",
+                  "    pm.expect([200, 400]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"PEGAR_AQUI_EL_TOKEN_DE_LA_CONSOLA\",\n  \"password\": \"NuevaPass1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/user/reset-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "reset-password"
+              ]
+            },
+            "description": "Requiere el token que el paso anterior imprime en la consola del backend. Es el único pedido de la colección que necesita intervención manual, porque el token no viaja en la respuesta por diseño. Sin reemplazarlo devuelve 400, que es el comportamiento esperado."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Información institucional",
+      "description": "Datos del comercio que muestra el sitio público.",
+      "item": [
+        {
+          "name": "Obtener información (público)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () { pm.response.to.have.status(200); });",
+                  "",
+                  "const body = pm.response.json();",
+                  "if (body.data && body.data._id) {",
+                  "    pm.collectionVariables.set(\"institucionId\", body.data._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/institution",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "institution"
+              ]
+            },
+            "description": "Lectura pública. La consumen la portada y el pie de página del sitio."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear información",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Devuelve el identificador de la institución\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.data).to.have.property(\"_id\");",
+                  "    pm.collectionVariables.set(\"institucionId\", body.data._id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Fitness Gym\",\n  \"descripcion\": \"Gimnasio con equipamiento de última generación, clases grupales, entrenadores personales y asesoramiento nutricional.\",\n  \"direccion\": \"Av. Corrientes 1234, CABA\",\n  \"telefono\": \"011-4555-1234\",\n  \"redes_sociales\": \"Instagram: @fitnessgym | Facebook: /fitnessgym\",\n  \"horarios_atencion\": \"Lunes a Viernes 7:00 a 23:00 - Sábados 9:00 a 20:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/institution/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "institution",
+                "create"
+              ]
+            },
+            "description": "Alta de la información institucional. Campos obligatorios: nombre, direccion, telefono y horarios_atencion."
+          },
+          "response": []
+        },
+        {
+          "name": "Modificar información",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Fitness Gym\",\n  \"direccion\": \"Av. Corrientes 1234, CABA\",\n  \"telefono\": \"011-4555-1234\",\n  \"redes_sociales\": \"Instagram: @fitnessgym\",\n  \"horarios_atencion\": \"Lunes a Viernes 7:00 a 23:00 - Sábados 9:00 a 20:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/institution/{{institucionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "institution",
+                "{{institucionId}}"
+              ]
+            },
+            "description": "Modificación con lista blanca de campos. Usa el identificador que guardó alguno de los dos pedidos anteriores."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Categorías",
+      "description": "CRUD completo. Crea una categoría de prueba, la modifica y la elimina, de modo que no deja residuos en la base.",
+      "item": [
+        {
+          "name": "Listar (público)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Devuelve un arreglo\", function () {",
+                  "    pm.expect(pm.response.json().data).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/category",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "category"
+              ]
+            },
+            "description": "Listado ordenado alfabéticamente. Es público porque el catálogo del sitio lo usa para armar los filtros."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear  →  guarda {{categoriaId}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Devuelve el identificador de la categoría\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.data).to.have.property(\"_id\");",
+                  "    pm.collectionVariables.set(\"categoriaId\", body.data._id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Categoría de prueba\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/category/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "category",
+                "create"
+              ]
+            },
+            "description": "Alta de categoría. El nombre es único: repetirlo devuelve 409."
+          },
+          "response": []
+        },
+        {
+          "name": "Modificar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El nombre quedó actualizado\", function () {",
+                  "    pm.expect(pm.response.json().data.nombre).to.eql(\"Categoría de prueba renombrada\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Categoría de prueba renombrada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/category/{{categoriaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "category",
+                "{{categoriaId}}"
+              ]
+            },
+            "description": "Renombra la categoría creada en el paso anterior."
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/category/{{categoriaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "category",
+                "{{categoriaId}}"
+              ]
+            },
+            "description": "Baja de la categoría de prueba. Ejecutar después de la carpeta 4, porque las publicaciones de prueba la usan: una categoría con publicaciones asociadas no se puede eliminar."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Publicaciones",
+      "description": "CRUD más la baja lógica. Requiere que la carpeta 3 haya creado la categoría, porque toda publicación necesita una.",
+      "item": [
+        {
+          "name": "Listar (público)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"La categoría viene poblada\", function () {",
+                  "    const d = pm.response.json().data;",
+                  "    if (d.length > 0) pm.expect(d[0].categoria).to.have.property(\"nombre\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/publicacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "publicacion"
+              ]
+            },
+            "description": "Listado con la categoría poblada, ordenado de la más reciente a la más antigua. Devuelve todas, incluidas las dadas de baja: el sitio público filtra por el campo activa."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear con precio  →  guarda {{publicacionId}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Devuelve el identificador de la publicación\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.data).to.have.property(\"_id\");",
+                  "    pm.collectionVariables.set(\"publicacionId\", body.data._id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Clase de prueba\",\n  \"descripcion\": \"Publicación creada por la colección de Postman para validar el alta de productos y servicios.\",\n  \"categoria\": \"{{categoriaId}}\",\n  \"precio\": 5500,\n  \"disponible\": true,\n  \"destacada\": false,\n  \"imagenes\": [\n    \"https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1200&q=80&fm=webp&fit=crop\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/publicacion/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "publicacion",
+                "create"
+              ]
+            },
+            "description": "Alta completa. Campos obligatorios: nombre, descripcion y categoria. El resto es opcional."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear sin precio (servicio a consultar)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201\", function () { pm.response.to.have.status(201); });",
+                  "",
+                  "pm.test(\"Queda sin precio\", function () {",
+                  "    const d = pm.response.json().data;",
+                  "    pm.expect(d.precio === undefined || d.precio === null).to.be.true;",
+                  "    pm.collectionVariables.set(\"publicacionSinPrecioId\", d._id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Servicio de prueba sin precio\",\n  \"descripcion\": \"El modelo admite publicaciones sin precio publicado, pensadas para servicios que se cotizan.\",\n  \"categoria\": \"{{categoriaId}}\",\n  \"disponible\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/publicacion/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "publicacion",
+                "create"
+              ]
+            },
+            "description": "El precio es opcional. Omitirlo es válido y el sitio muestra «Consultar precio» en lugar de un importe."
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener por id (público)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/publicacion/{{publicacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "publicacion",
+                "{{publicacionId}}"
+              ]
+            },
+            "description": "Devuelve una publicación individual con su categoría poblada."
+          },
+          "response": []
+        },
+        {
+          "name": "Modificar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Los cambios se aplicaron\", function () {",
+                  "    const d = pm.response.json().data;",
+                  "    pm.expect(d.precio).to.eql(7200);",
+                  "    pm.expect(d.destacada).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Clase de prueba modificada\",\n  \"descripcion\": \"Descripción actualizada por la colección de Postman para validar la modificación.\",\n  \"categoria\": \"{{categoriaId}}\",\n  \"precio\": 7200,\n  \"destacada\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/publicacion/{{publicacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "publicacion",
+                "{{publicacionId}}"
+              ]
+            },
+            "description": "Modificación con lista blanca de campos. Sólo se actualizan los que se envían."
+          },
+          "response": []
+        },
+        {
+          "name": "Dar de baja (baja lógica)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Quedó inactiva\", function () {",
+                  "    pm.expect(pm.response.json().data.activa).to.be.false;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"activa\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/publicacion/{{publicacionId}}/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "publicacion",
+                "{{publicacionId}}",
+                "estado"
+              ]
+            },
+            "description": "Baja lógica: la publicación deja de verse en el sitio público pero el documento se conserva. Es reversible y distinta del borrado físico."
+          },
+          "response": []
+        },
+        {
+          "name": "Reactivar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Volvió a estar activa\", function () {",
+                  "    pm.expect(pm.response.json().data.activa).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"activa\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/publicacion/{{publicacionId}}/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "publicacion",
+                "{{publicacionId}}",
+                "estado"
+              ]
+            },
+            "description": "Vuelve a publicar lo que se había dado de baja, demostrando que la operación es reversible."
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar (borrado físico)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/publicacion/{{publicacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "publicacion",
+                "{{publicacionId}}"
+              ]
+            },
+            "description": "Borrado definitivo del documento. A diferencia de la baja lógica, no se puede deshacer."
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar la publicación sin precio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/publicacion/{{publicacionSinPrecioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "publicacion",
+                "{{publicacionSinPrecioId}}"
+              ]
+            },
+            "description": "Limpia el segundo registro de prueba para que la colección no deje residuos."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Consultas",
+      "description": "Formulario de contacto y su seguimiento. El alta es pública; el resto requiere administrador.",
+      "item": [
+        {
+          "name": "Enviar consulta (público)  →  guarda {{consultaId}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201\", function () { pm.response.to.have.status(201); });",
+                  "",
+                  "pm.test(\"Nace en estado Pendiente\", function () {",
+                  "    const d = pm.response.json().data;",
+                  "    pm.expect(d.estado).to.eql(\"Pendiente\");",
+                  "    pm.collectionVariables.set(\"consultaId\", d._id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Paula Giménez\",\n  \"correo\": \"paula.gimenez@gmail.com\",\n  \"telefono\": \"1133224455\",\n  \"asunto\": \"Consulta de prueba desde Postman\",\n  \"mensaje\": \"Quisiera saber si el abono mensual incluye las clases grupales y en qué horarios se dictan.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/consulta/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consulta",
+                "create"
+              ]
+            },
+            "description": "Alta pública, sin token. El teléfono es opcional. La consulta nace siempre en estado Pendiente. Si el envío de correo falla, la consulta igual queda registrada."
+          },
+          "response": []
+        },
+        {
+          "name": "Enviar consulta sin teléfono (campo opcional)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set(\"consultaSinTelefonoId\", pm.response.json().data._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Rodrigo Sosa\",\n  \"correo\": \"rodrigo.sosa@gmail.com\",\n  \"asunto\": \"Horarios de pileta\",\n  \"mensaje\": \"Quería consultar los horarios disponibles para la pileta durante la semana.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/consulta/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consulta",
+                "create"
+              ]
+            },
+            "description": "Demuestra que el teléfono no es obligatorio."
+          },
+          "response": []
+        },
+        {
+          "name": "Listar (requiere admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consulta",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consulta"
+              ]
+            },
+            "description": "Listado de la más reciente a la más antigua. Protegido porque contiene datos personales de los visitantes."
+          },
+          "response": []
+        },
+        {
+          "name": "Marcar como Leída",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El estado cambió a Leída\", function () {",
+                  "    pm.expect(pm.response.json().data.estado).to.eql(\"Leída\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"Leída\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/consulta/{{consultaId}}/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consulta",
+                "{{consultaId}}",
+                "estado"
+              ]
+            },
+            "description": "Estados admitidos: Pendiente, Leída y Respondida. Cualquier otro valor devuelve 400."
+          },
+          "response": []
+        },
+        {
+          "name": "Marcar como Respondida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El estado cambió a Respondida\", function () {",
+                  "    pm.expect(pm.response.json().data.estado).to.eql(\"Respondida\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"Respondida\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/consulta/{{consultaId}}/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consulta",
+                "{{consultaId}}",
+                "estado"
+              ]
+            },
+            "description": "Cierra el seguimiento de la consulta."
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consulta/{{consultaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consulta",
+                "{{consultaId}}"
+              ]
+            },
+            "description": "Baja definitiva de la consulta."
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar la consulta sin teléfono",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consulta/{{consultaSinTelefonoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consulta",
+                "{{consultaSinTelefonoId}}"
+              ]
+            },
+            "description": "Limpia el segundo registro de prueba."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "6. Cierre de sesión",
+      "description": "Ejecutar al final: revoca el token y los pedidos posteriores dejan de funcionar hasta volver a iniciar sesión.",
+      "item": [
+        {
+          "name": "Cerrar sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/user/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "logout"
+              ]
+            },
+            "description": "Agrega el token a la lista de revocados. Un índice con vencimiento automático borra el registro cuando el token expira."
+          },
+          "response": []
+        },
+        {
+          "name": "Pedido con el token revocado  →  401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Informa que la sesión fue cerrada\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include(\"Sesión cerrada\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consulta",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consulta"
+              ]
+            },
+            "description": "Comprueba que el token quedó efectivamente inutilizado, aunque todavía no haya vencido. Es lo que diferencia este cierre de sesión de uno que sólo borra el token del navegador."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "7. Casos de error esperados",
+      "description": "Validaciones, reglas de negocio y control de acceso. Ninguno de estos pedidos modifica la base. Volver a ejecutar «Login administrador» antes de esta carpeta si ya se cerró sesión.",
+      "item": [
+        {
+          "name": "Escritura sin token  →  401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"No debería crearse\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/category/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "category",
+                "create"
+              ]
+            },
+            "description": "Toda operación de escritura exige token."
+          },
+          "response": []
+        },
+        {
+          "name": "Escritura con token de cliente  →  403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test(\"Informa que faltan privilegios\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include(\"administrador\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCliente}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"No debería crearse\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/category/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "category",
+                "create"
+              ]
+            },
+            "description": "El token es válido pero el rol no alcanza. Requiere haber ejecutado «Login cliente»."
+          },
+          "response": []
+        },
+        {
+          "name": "Categoría duplicada  →  409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Musculación\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/category/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "category",
+                "create"
+              ]
+            },
+            "description": "El nombre de categoría es único. Usa una de las categorías que carga el seed."
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar categoría en uso  →  409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"Explica el motivo\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include(\"publicaciones asociadas\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/category/{{categoriaEnUsoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "category",
+                "{{categoriaEnUsoId}}"
+              ]
+            },
+            "description": "Una categoría con publicaciones asociadas no se puede eliminar. El script previo busca una categoría que tenga publicaciones y completa la variable."
+          },
+          "response": []
+        },
+        {
+          "name": "Publicación con precio negativo  →  400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Precio inválido\",\n  \"descripcion\": \"Intento de alta con un precio negativo, que el controlador debe rechazar.\",\n  \"categoria\": \"{{categoriaEnUsoId}}\",\n  \"precio\": -100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/publicacion/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "publicacion",
+                "create"
+              ]
+            },
+            "description": "El precio, si se informa, debe ser un número mayor o igual a 0."
+          },
+          "response": []
+        },
+        {
+          "name": "Publicación sin campos obligatorios  →  400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Falta la descripción y la categoría\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/publicacion/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "publicacion",
+                "create"
+              ]
+            },
+            "description": "Nombre, descripción y categoría son obligatorios."
+          },
+          "response": []
+        },
+        {
+          "name": "Publicación con categoría inexistente  →  404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Categoría inexistente\",\n  \"descripcion\": \"Intento de alta apuntando a una categoría que no existe en la base.\",\n  \"categoria\": \"000000000000000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/publicacion/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "publicacion",
+                "create"
+              ]
+            },
+            "description": "La integridad referencial se valida en la capa de servicio, porque MongoDB no tiene claves foráneas."
+          },
+          "response": []
+        },
+        {
+          "name": "Publicación inexistente  →  404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/publicacion/000000000000000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "publicacion",
+                "000000000000000000000000"
+              ]
+            },
+            "description": "Identificador con formato válido pero sin documento asociado."
+          },
+          "response": []
+        },
+        {
+          "name": "Consulta sin campos obligatorios  →  400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Sin correo ni mensaje\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/consulta/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consulta",
+                "create"
+              ]
+            },
+            "description": "Nombre, correo, asunto y mensaje son obligatorios."
+          },
+          "response": []
+        },
+        {
+          "name": "Consulta con correo inválido  →  400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Correo mal formado\",\n  \"correo\": \"esto-no-es-un-correo\",\n  \"asunto\": \"Prueba de validación\",\n  \"mensaje\": \"El correo no tiene un formato válido.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/consulta/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consulta",
+                "create"
+              ]
+            },
+            "description": "El backend valida el formato del correo además de su presencia."
+          },
+          "response": []
+        },
+        {
+          "name": "Estado de consulta inválido  →  400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"Archivada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/consulta/000000000000000000000000/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consulta",
+                "000000000000000000000000",
+                "estado"
+              ]
+            },
+            "description": "Los únicos estados admitidos son Pendiente, Leída y Respondida."
+          },
+          "response": []
+        },
+        {
+          "name": "Login con credenciales incorrectas  →  401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{adminCorreo}}\",\n  \"password\": \"contraseña-incorrecta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/user/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "login"
+              ]
+            },
+            "description": "El mensaje no distingue si falló el correo o la contraseña, para no dar pistas a un atacante."
+          },
+          "response": []
+        },
+        {
+          "name": "Token inventado  →  403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer token-que-no-fue-firmado-por-el-servidor"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consulta",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consulta"
+              ]
+            },
+            "description": "Un token que no fue firmado con la clave del servidor se rechaza."
+          },
+          "response": []
+        },
+        {
+          "name": "Recuperación con correo inexistente  →  200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"no-existe-en-la-base@ejemplo.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/user/forgot-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "forgot-password"
+              ]
+            },
+            "description": "Responde igual que con un correo válido. Es deliberado: evita que alguien descubra qué cuentas existen."
+          },
+          "response": []
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const base = pm.collectionVariables.get(\"baseUrl\");",
+              "",
+              "pm.sendRequest(base + \"/publicacion\", function (err, res) {",
+              "    if (err || !res) { return; }",
+              "    const datos = res.json().data || [];",
+              "    const conCategoria = datos.find(function (p) { return p.categoria && p.categoria._id; });",
+              "    if (conCategoria) {",
+              "        pm.collectionVariables.set(\"categoriaEnUsoId\", conCategoria.categoria._id);",
+              "    }",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
